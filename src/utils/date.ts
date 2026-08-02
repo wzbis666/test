@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
 import weekday from 'dayjs/plugin/weekday';
 import isoWeek from 'dayjs/plugin/isoWeek';
+import type { ViewType } from '../types';
 
 dayjs.locale('zh-cn');
 dayjs.extend(weekday);
@@ -12,14 +13,36 @@ export function formatDate(date: dayjs.Dayjs): string {
   return date.format('YYYY-MM-DD');
 }
 
-/** 今天的日期字符串 */
-export function today(): string {
-  return dayjs().format('YYYY-MM-DD');
+/** 按当前本地时区格式化 Date，避免 UTC 日期在凌晨偏移 */
+export function formatLocalDate(date: Date): string {
+  return dayjs(date).format('YYYY-MM-DD');
+}
+
+/** 今天的本地日期字符串 */
+export function today(now: Date = new Date()): string {
+  return formatLocalDate(now);
 }
 
 /** 解析日期字符串 */
 export function parseDate(str: string): dayjs.Dayjs {
   return dayjs(str);
+}
+
+/** 按当前视图前后移动一个时间单位 */
+export function navigateDate(
+  current: string,
+  view: ViewType,
+  direction: -1 | 1,
+): string {
+  const date = parseDate(current);
+  switch (view) {
+    case 'day':
+      return formatDate(date.add(direction, 'day'));
+    case 'week':
+      return formatDate(date.add(direction * 7, 'day'));
+    case 'month':
+      return formatDate(date.add(direction, 'month'));
+  }
 }
 
 /** 格式化显示：07月21日 周三 */

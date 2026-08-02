@@ -203,6 +203,11 @@
   text-align: center;
   user-select: none;
   letter-spacing: -0.02em;
+  border-radius: var(--radius-sm);
+}
+.dateDisplay:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .viewSwitcher {
@@ -245,11 +250,52 @@
 
 @media (max-width: 640px) {
   .header {
-    padding: 0 10px;
-    gap: 4px;
+    height: auto;
+    min-height: var(--header-height);
+    padding: 6px 10px 8px;
+    gap: 6px;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .left,
+  .center,
+  .right {
+    width: 100%;
+    min-width: 0;
+  }
+  .left {
+    justify-content: space-between;
+  }
+  .center,
+  .right {
+    justify-content: center;
+  }
+  .right {
+    gap: 6px;
+  }
+  .searchWrap {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+  .logoDivider,
+  .logoText {
+    display: none;
   }
   .logo {
     font-size: var(--font-size-base);
+  }
+  .iconBtn,
+  .navBtn {
+    width: 44px;
+    height: 44px;
+  }
+  .todayBtn,
+  .dateDisplay,
+  .searchWrap,
+  .filterSelect,
+  .viewBtn {
+    min-height: 44px;
   }
   .logo::before {
     width: 16px;
@@ -266,13 +312,13 @@
     height: 28px;
   }
   .navBtn {
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
     font-size: 16px;
   }
   .viewBtn {
     width: 34px;
-    height: 28px;
+    height: 44px;
     font-size: var(--font-size-xs);
   }
 }

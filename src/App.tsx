@@ -1,11 +1,11 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AppProvider, useAppContext } from './context/AppContext';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useEvents } from './hooks/useEvents';
 import { useTheme } from './hooks/useTheme';
 import { useTimeOfDay } from './hooks/useTimeOfDay';
-import { today as todayStr } from './utils/date';
+import { navigateDate, today as todayStr } from './utils/date';
 import { generateId } from './utils/id';
 import { scheduleNotification, cancelNotification, requestNotificationPermission } from './utils/notifications';
 import Header from './components/Header/Header';
@@ -16,7 +16,7 @@ import EventModal from './components/EventModal/EventModal';
 import MiniCalendar from './components/MiniCalendar/MiniCalendar';
 import FishSwim from './components/FishSwim';
 import ToastContainer, { showToast } from './components/Toast/Toast';
-import type { Event, TagColor, ViewType, RecurrenceType } from './types';
+import type { Event, TagColor, RecurrenceType } from './types';
 
 interface ModalState {
   open: boolean;
@@ -61,20 +61,17 @@ function AppInner() {
   }, []);
 
   useEffect(() => {
-    requestNotificationPermission();
-  }, []);
-
-  useEffect(() => {
-    notificationTimers.current.forEach((id) => cancelNotification(id));
-    notificationTimers.current.clear();
+    const timers = notificationTimers.current;
+    timers.forEach((id) => cancelNotification(id));
+    timers.clear();
     events.forEach((event) => {
       if (event.reminderMinutes > 0) {
         const timerId = scheduleNotification(event);
-        if (timerId !== null) notificationTimers.current.set(event.id, timerId);
+        if (timerId !== null) timers.set(event.id, timerId);
       }
     });
     return () => {
-      notificationTimers.current.forEach((id) => cancelNotification(id));
+      timers.forEach((id) => cancelNotification(id));
     };
   }, [events]);
 
@@ -135,15 +132,19 @@ function AppInner() {
   }, []);
 
   const handleSave = useCallback(
-    (data: { id?: string; title: string; date: string; startTime: string; endTime: string;
+    async (data: { id?: string; title: string; date: string; startTime: string; endTime: string;
       tag: TagColor; note: string; isAllDay: boolean; endDate: string;
       recurrence: { type: RecurrenceType; interval: number }; reminderMinutes: number }) => {
+      const notificationReady = data.reminderMinutes === 0 || await requestNotificationPermission();
       if (data.id) {
         updateEvent({ ...data, id: data.id });
       } else {
         createEvent(data);
       }
       closeModal();
+      if (!notificationReady) {
+        showToast('日程已保存，但浏览器通知未开启');
+      }
     },
     [createEvent, updateEvent, closeModal]
   );
@@ -185,8 +186,8 @@ function AppInner() {
           !el.closest('[class*="quickAdd"]') && !el.hasAttribute('data-search')) return;
 
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openCreate(state.currentDate); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); dispatch({ type: 'SET_DATE', payload: getPrevDate(state.currentDate, state.currentView) }); }
-      if (e.key === 'ArrowRight') { e.preventDefault(); dispatch({ type: 'SET_DATE', payload: getNextDate(state.currentDate, state.currentView) }); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); dispatch({ type: 'SET_DATE', payload: navigateDate(state.currentDate, state.currentView, -1) }); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); dispatch({ type: 'SET_DATE', payload: navigateDate(state.currentDate, state.currentView, 1) }); }
       if ((e.key === 'f' || e.key === 'F') && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         document.querySelector<HTMLInputElement>('[data-search]')?.focus();
@@ -221,7 +222,7 @@ function AppInner() {
       <Header theme={theme} onToggleTheme={toggleTheme} onExport={handleExport} onImport={handleImport} />
       <div className="main-layout">
         <MiniCalendar />
-        <main className="view-container">
+        <main className="view-container" id="main-content">
           <AnimatePresence mode="wait">
             <motion.div
               key={state.currentView}
@@ -251,25 +252,15 @@ function AppInner() {
   );
 }
 
-function getPrevDate(current: string, view: ViewType): string {
-  const d = new Date(current);
-  switch (view) { case 'day': d.setDate(d.getDate() - 1); break; case 'week': d.setDate(d.getDate() - 7); break; case 'month': d.setMonth(d.getMonth() - 1); break; }
-  return d.toISOString().slice(0, 10);
-}
-
-function getNextDate(current: string, view: ViewType): string {
-  const d = new Date(current);
-  switch (view) { case 'day': d.setDate(d.getDate() + 1); break; case 'week': d.setDate(d.getDate() + 7); break; case 'month': d.setMonth(d.getMonth() + 1); break; }
-  return d.toISOString().slice(0, 10);
-}
-
 export default function App() {
   const [events] = useLocalStorage<Event[]>('light-schedule-events', []);
   return (
-    <AppProvider initialEvents={events}>
-      <SyncEvents />
-      <AppInner />
-    </AppProvider>
+    <MotionConfig reducedMotion="user">
+      <AppProvider initialEvents={events}>
+        <SyncEvents />
+        <AppInner />
+      </AppProvider>
+    </MotionConfig>
   );
 }
 

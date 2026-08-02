@@ -60,12 +60,13 @@ export function getRecurringInstances(
   targetDate: string,
 ): ExpandedEvent[] {
   return events
-    .filter((e) => e.recurrence.type !== 'none' && dayjs(targetDate).isAfter(dayjs(e.date).subtract(1, 'day')))
+    // The original event already represents its start date in each view.
+    .filter((e) => e.recurrence.type !== 'none' && dayjs(targetDate).isAfter(dayjs(e.date), 'day'))
     .filter((e) => matchesRecurrence(e, targetDate))
     .map((e) => ({
       ...e,
       _instanceDate: targetDate,
-      _isVirtual: e.date !== targetDate,
+      _isVirtual: true,
     }));
 }
 
@@ -79,12 +80,12 @@ export function formatRecurrence(event: Event): string {
       return recurrence.interval === 1 ? '每天' : `${prefix}天`;
     case 'weekly': {
       const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
-      const dow = new Date(date).getDay();
+      const dow = dayjs(date).day();
       const dayName = weekNames[dow]!;
       return recurrence.interval === 1 ? `每周${dayName}` : `${prefix}周${dayName}`;
     }
     case 'monthly': {
-      const dom = new Date(date).getDate();
+      const dom = dayjs(date).date();
       return recurrence.interval === 1 ? `每月${dom}日` : `${prefix}个月${dom}日`;
     }
     default:

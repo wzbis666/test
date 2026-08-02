@@ -16,6 +16,7 @@ export default function FishSwim() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const container = containerRef.current;
     if (!container) return;
     const fishData: { img: HTMLImageElement; left?: number; right?: number; top?: number; bottom?: number }[] = [];
@@ -70,7 +71,7 @@ export default function FishSwim() {
 
   return (
     <div ref={containerRef} className={styles.container}>
-      <svg style={{ position: 'absolute', width: 0, height: 0 }}>
+      <svg style={{ position: 'absolute', width: 0, height: 0 }} aria-hidden="true">
         <filter id="water-ripple" x="-20%" y="-20%" width="140%" height="140%">
           <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="2" result="noise" />
           <feDisplacementMap in="SourceGraphic" in2="noise" scale="10" xChannelSelector="R" yChannelSelector="G" />

@@ -3,7 +3,7 @@ import {
   Briefcase, Flame, MessageSquare, Home, Heart, Pin,
   Sun, CloudSun, Moon, CalendarDays, Sparkles,
   Download, Upload, Search, Plus, Circle, CircleCheck,
-  ChevronLeft, ChevronRight, GripVertical, X,
+  ChevronLeft, ChevronRight, Repeat2, TriangleAlert, X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -15,7 +15,7 @@ const map: Record<string, LucideIcon> = {
   'download': Download, 'upload': Upload, 'search': Search,
   'plus': Plus, 'circle': Circle, 'circle-check': CircleCheck,
   'chevron-left': ChevronLeft, 'chevron-right': ChevronRight,
-  'grip-vertical': GripVertical, 'x': X,
+  'repeat-2': Repeat2, 'triangle-alert': TriangleAlert, 'x': X,
 };
 
 interface IconProps {

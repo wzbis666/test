@@ -17,7 +17,7 @@ export default function MonthView() {
     const direct = getEventsByDate(dateStr);
     const recurring = getRecurringInstances(state.events, dateStr);
     const multiDay = state.events.filter(e =>
-      !e.isAllDay && e.endDate !== e.date && dateStr >= e.date && dateStr <= e.endDate
+      !e.isAllDay && e.endDate !== e.date && dateStr > e.date && dateStr <= e.endDate
     );
     let all = [...direct, ...recurring, ...multiDay];
 
@@ -53,10 +53,12 @@ export default function MonthView() {
           const maxDots = 3;
 
           return (
-            <div
+            <button
+              type="button"
               key={dateStr}
               className={`${styles.cell} ${!isCurrentMonth ? styles.otherMonth : ''} ${todayFlag ? styles.today : ''}`}
               onClick={() => handleDayClick(dateStr)}
+              aria-label={`${day.format('YYYY年M月D日')}，${events.length} 项日程`}
             >
               <span className={`${styles.dayNum} ${todayFlag ? styles.todayNum : ''}`}>
                 {day.date()}
@@ -67,13 +69,14 @@ export default function MonthView() {
                     key={ev.id + (('_instanceDate' in ev) ? (ev as any)._instanceDate : dateStr)}
                     className={styles.dot}
                     style={{ background: TAG_CONFIG[ev.tag].color }}
+                    aria-hidden="true"
                   />
                 ))}
                 {events.length > maxDots && (
                   <span className={styles.more}>+{events.length - maxDots}</span>
                 )}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
