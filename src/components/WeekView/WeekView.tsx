@@ -23,7 +23,7 @@ export default function WeekView({ onEditEvent, onCreateEvent }: WeekViewProps) 
     const recurring = getRecurringInstances(state.events, dateStr);
     const multiDay = state.events.filter(e =>
       !e.isAllDay && e.endDate !== e.date &&
-      dateStr > e.date && dateStr <= e.endDate
+      dateStr >= e.date && dateStr <= e.endDate
     );
     let all = [...direct, ...recurring, ...multiDay]
       .sort((a, b) => a.startTime.localeCompare(b.startTime));

@@ -16,7 +16,7 @@ export default function MiniCalendar() {
     state.events.forEach((e) => {
       map.set(e.date, (map.get(e.date) || 0) + 1);
       if (e.endDate !== e.date) {
-        let d = parseDate(e.date).add(1, 'day');
+        let d = parseDate(e.date);
         const end = parseDate(e.endDate);
         while (d.isBefore(end) || d.isSame(end, 'day')) {
           const ds = formatDate(d);
@@ -50,9 +50,9 @@ export default function MiniCalendar() {
   return (
     <aside className={styles.sidebar}>
       <div className={styles.monthHeader}>
-        <button className={styles.monthNav} onClick={goPrevMonth} aria-label="上个月"><Icon name="chevron-left" size={14} /></button>
+        <button className={styles.monthNav} onClick={goPrevMonth}><Icon name="chevron-left" size={14} /></button>
         <span className={styles.monthLabel}>{currentDate.format('YYYY年M月')}</span>
-        <button className={styles.monthNav} onClick={goNextMonth} aria-label="下个月"><Icon name="chevron-right" size={14} /></button>
+        <button className={styles.monthNav} onClick={goNextMonth}><Icon name="chevron-right" size={14} /></button>
       </div>
       <div className={styles.weekRow}>
         {weekDays.map((d) => (
@@ -72,9 +72,6 @@ export default function MiniCalendar() {
               key={dateStr}
               className={`${styles.day} ${!isCurrentMonth ? styles.otherMonth : ''} ${isTodayFlag ? styles.today : ''} ${isSelected ? styles.selected : ''}`}
               onClick={() => handleDayClick(dateStr)}
-              aria-label={`${day.format('YYYY年M月D日')}，${count} 项日程`}
-              aria-current={isTodayFlag ? 'date' : undefined}
-              aria-pressed={isSelected}
             >
               <span className={styles.dayNum}>{day.date()}</span>
               {count > 0 && <span className={`${styles.badge} ${isSelected ? styles.badgeSelected : ''}`}>{count}</span>}

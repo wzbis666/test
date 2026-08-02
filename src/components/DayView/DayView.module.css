@@ -139,16 +139,6 @@
   box-shadow: 0 2px 12px rgba(13, 123, 137, .06);
   transform: translateX(2px);
 }
-.eventOpen {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  align-self: stretch;
-  border-radius: var(--radius-sm);
-}
 
 /* Conflict */
 .eventItem.conflict {
@@ -170,6 +160,21 @@
   text-decoration: line-through;
 }
 
+/* Drag handle */
+.dragHandle {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  cursor: grab;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity .15s;
+  letter-spacing: -1px;
+  line-height: 1;
+  padding: 2px 0;
+}
+.eventItem:hover .dragHandle { opacity: .5; }
+.dragHandle:active { cursor: grabbing; }
+
 /* Checkbox */
 .checkbox {
   display: flex;
@@ -178,8 +183,7 @@
   color: var(--color-text-muted);
   flex-shrink: 0;
   transition: all .15s;
-  width: 36px;
-  height: 36px;
+  padding: 0;
   background: none;
   border: none;
   cursor: pointer;
@@ -284,9 +288,6 @@
   border-radius: 10px;
   white-space: nowrap;
   font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
 
 .conflictBadge {
@@ -297,9 +298,6 @@
   border-radius: 10px;
   white-space: nowrap;
   font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
 
 .deleteBtn {
@@ -316,7 +314,6 @@
   transition: all .15s ease;
 }
 .eventItem:hover .deleteBtn { opacity: 1; }
-.eventItem:focus-within .deleteBtn { opacity: 1; }
 .deleteBtn:hover {
   background: var(--color-red-bg);
   color: var(--color-red);
@@ -432,16 +429,10 @@
 @media (max-width: 640px) {
   .container { padding: 0 12px 90px; }
   .quickAdd { margin-top: 12px; padding: 10px 12px; gap: 6px; }
-  .quickAddInput { font-size: 16px; }
+  .quickAddInput { font-size: var(--font-size-sm); }
   .dateHeader { padding: 16px 4px 10px; }
   .dateLabel { font-size: var(--font-size-lg); }
   .eventItem { padding: 10px 10px; gap: 8px; }
   .fab { bottom: 20px; right: 20px; width: 46px; height: 46px; }
   .fabIcon { font-size: 24px; }
-  .checkbox,
-  .deleteBtn {
-    width: 44px;
-    height: 44px;
-  }
-  .deleteBtn { opacity: 1; }
 }

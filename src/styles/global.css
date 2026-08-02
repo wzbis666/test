@@ -205,11 +205,6 @@ input, textarea, select {
   font-size: inherit;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
 /* — scrollbar — refined thin — */
 ::-webkit-scrollbar {
   width: 5px;
@@ -351,16 +346,5 @@ input, textarea, select {
   :root {
     --time-column-width: 42px;
     --header-height: 46px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
   }
 }

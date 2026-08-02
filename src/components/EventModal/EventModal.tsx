@@ -20,7 +20,7 @@ interface EventModalProps {
     endDate: string;
     recurrence: { type: RecurrenceType; interval: number };
     reminderMinutes: number;
-  }) => void | Promise<void>;
+  }) => void;
   onDelete?: (id: string) => void;
   onClose: () => void;
 }
@@ -47,35 +47,18 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
   const [reminder, setReminder] = useState(event?.reminderMinutes ?? 0);
 
   const titleRef = useRef<HTMLInputElement>(null);
-  const modalRef = useRef<HTMLDivElement>(null);
   const isEdit = !!event;
 
   useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
     titleRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key !== 'Tab' || !modalRef.current) return;
-
-      const focusable = Array.from(modalRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
-      ));
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
     };
     window.addEventListener('keydown', handleKey);
-    return () => {
-      window.removeEventListener('keydown', handleKey);
-      previouslyFocused?.focus();
-    };
+    return () => window.removeEventListener('keydown', handleKey);
   }, [onClose]);
 
   const timeError = !isAllDay && evStart >= evEnd;
@@ -105,10 +88,10 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
 
   return (
     <div className={styles.backdrop} onClick={handleBackdrop}>
-      <div className={styles.modal} ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
+      <div className={styles.modal}>
         <div className={styles.header}>
-          <h2 id="event-modal-title">{isEdit ? '编辑日程' : '新建日程'}</h2>
-          <button className={styles.closeBtn} onClick={onClose} aria-label="关闭弹窗"><Icon name="x" size={16} /></button>
+          <h2>{isEdit ? '编辑日程' : '新建日程'}</h2>
+          <button className={styles.closeBtn} onClick={onClose}>✕</button>
         </div>
         <form onSubmit={handleSubmit}>
           <div className={styles.body}>
@@ -118,7 +101,6 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
                 ref={titleRef}
                 className={styles.input}
                 type="text"
-                aria-label="日程标题"
                 placeholder="日程标题"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -140,9 +122,8 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
             {/* 日期 */}
             <div className={styles.row}>
               <div className={styles.field}>
-                <label className={styles.label} htmlFor="event-start-date">开始日期</label>
+                <label className={styles.label}>开始日期</label>
                 <input
-                  id="event-start-date"
                   className={styles.input}
                   type="date"
                   value={evDate}
@@ -152,9 +133,8 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
               </div>
               {(isAllDay && endDate !== evDate) || isAllDay ? (
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor="event-end-date">结束日期</label>
+                  <label className={styles.label}>结束日期</label>
                   <input
-                    id="event-end-date"
                     className={styles.input}
                     type="date"
                     value={endDate}
@@ -169,36 +149,30 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
             {!isAllDay && (
               <div className={styles.row}>
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor="event-start-time">开始</label>
+                  <label className={styles.label}>开始</label>
                   <input
-                    id="event-start-time"
                     className={styles.input}
                     type="time"
                     value={evStart}
                     onChange={(e) => setEvStart(e.target.value)}
                     required
-                    aria-invalid={timeError}
-                    aria-describedby={timeError ? 'event-time-error' : undefined}
                   />
                 </div>
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor="event-end-time">结束</label>
+                  <label className={styles.label}>结束</label>
                   <input
-                    id="event-end-time"
                     className={styles.input}
                     type="time"
                     value={evEnd}
                     onChange={(e) => setEvEnd(e.target.value)}
                     required
-                    aria-invalid={timeError}
-                    aria-describedby={timeError ? 'event-time-error' : undefined}
                   />
                 </div>
               </div>
             )}
 
             {timeError && (
-              <div className={styles.error} id="event-time-error" role="alert">结束时间必须晚于开始时间</div>
+              <div className={styles.error}>结束时间必须晚于开始时间</div>
             )}
 
             {/* 标签 */}
@@ -216,8 +190,6 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
                         color: tag === key ? '#fff' : cfg.color,
                       }}
                       onClick={() => setTag(key)}
-                      aria-pressed={tag === key}
-                      aria-label={`选择${cfg.label}标签`}
                     >
                       <Icon name={cfg.icon} size={13} />
                       {cfg.label}
@@ -229,11 +201,10 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
 
             {/* 重复 */}
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="event-recurrence">重复</label>
+              <label className={styles.label}>重复</label>
               <div className={styles.recurRow}>
                 <select
                   className={styles.select}
-                  id="event-recurrence"
                   value={recurType}
                   onChange={(e) => setRecurType(e.target.value as RecurrenceType)}
                 >
@@ -246,7 +217,6 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
                     <span className={styles.intervalLabel}>每</span>
                     <input
                       className={styles.intervalInput}
-                      aria-label="重复间隔"
                       type="number"
                       min={1}
                       max={99}
@@ -263,10 +233,9 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
 
             {/* 提醒 */}
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="event-reminder">提醒</label>
+              <label className={styles.label}>提醒</label>
               <select
                 className={styles.select}
-                id="event-reminder"
                 value={reminder}
                 onChange={(e) => setReminder(parseInt(e.target.value))}
               >
@@ -278,9 +247,8 @@ export default function EventModal({ date, startTime, event, onSave, onDelete, o
 
             {/* 备注 */}
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="event-note">备注</label>
+              <label className={styles.label}>备注</label>
               <textarea
-                id="event-note"
                 className={styles.textarea}
                 placeholder="添加备注..."
                 value={note}

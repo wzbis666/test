@@ -61,14 +61,14 @@ export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
   const allDayEvents = useMemo(() => {
     const direct = getEventsByDate(state.currentDate).filter(e => e.isAllDay);
     const recurring = getRecurringInstances(state.events, state.currentDate).filter(e => e.isAllDay);
-    const multiDay = state.events.filter(e => e.isAllDay && e.endDate !== e.date && state.currentDate > e.date && state.currentDate <= e.endDate);
+    const multiDay = state.events.filter(e => e.isAllDay && e.endDate !== e.date && state.currentDate >= e.date && state.currentDate <= e.endDate);
     return [...direct, ...recurring, ...multiDay].sort((a, b) => a.title.localeCompare(b.title));
   }, [state.events, state.currentDate, getEventsByDate]);
 
   const timedEvents = useMemo(() => {
     const direct = getEventsByDate(state.currentDate).filter(e => !e.isAllDay && e.endDate === e.date);
     const recurring = getRecurringInstances(state.events, state.currentDate).filter(e => !e.isAllDay);
-    const multiDay = state.events.filter(e => !e.isAllDay && e.endDate !== e.date && state.currentDate > e.date && state.currentDate <= e.endDate);
+    const multiDay = state.events.filter(e => !e.isAllDay && e.endDate !== e.date && state.currentDate >= e.date && state.currentDate <= e.endDate);
     return [...direct, ...recurring, ...multiDay].sort((a, b) => a.startTime.localeCompare(b.startTime));
   }, [state.events, state.currentDate, getEventsByDate]);
 
@@ -132,10 +132,7 @@ export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
   const isHappeningNow = (event: Event) => {
     if (event.isAllDay) return false;
     const now = new Date();
-    const instanceDate = '_instanceDate' in event && typeof event._instanceDate === 'string'
-      ? event._instanceDate
-      : event.date;
-    if (instanceDate !== today(now)) return false;
+    if (event.date !== now.toISOString().slice(0, 10)) return false;
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const [sh, sm] = event.startTime.split(':').map(Number);
     const [eh, em] = event.endTime.split(':').map(Number);
@@ -157,7 +154,7 @@ export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
     <div className={styles.container} data-scroll>
       <div className={styles.quickAdd}>
         <Icon name="plus" size={18} className={styles.quickAddIcon} />
-        <input ref={inputRef} className={styles.quickAddInput} type="text" aria-label="快速添加日程"
+        <input ref={inputRef} className={styles.quickAddInput} type="text"
           placeholder="添加日程，如「明天下午3点产品评审」"
           value={quickText} onChange={(e) => setQuickText(e.target.value)} onKeyDown={handleQuickKey} />
         <AnimatePresence>
@@ -210,37 +207,34 @@ export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
                       exit={{ opacity: 0, x: 40, height: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0, overflow: 'hidden' }}
                       transition={{ type: 'spring', stiffness: 500, damping: 45, mass: 1, delay: i * 0.02 }}
                       className={`${styles.eventItem} glass ripple-target ${event.completed ? styles.completed : ''} ${hasConflict ? styles.conflict : ''} ${isDeleting ? styles.slideOut : ''}`}
+                      onClick={() => onEditEvent(event)}
                     >
-                      <button className={styles.checkbox} onClick={(e) => handleToggleComplete(e, event)}
-                        aria-label={event.completed ? `标记“${event.title}”为未完成` : `标记“${event.title}”为已完成`}>
+                      <span className={styles.dragHandle}><Icon name="grip-vertical" size={12} /></span>
+                      <button className={styles.checkbox} onClick={(e) => handleToggleComplete(e, event)}>
                         <Icon name={event.completed ? 'circle-check' : 'circle'} size={18} />
                       </button>
-                      <button className={styles.eventOpen} onClick={() => onEditEvent(event)}
-                        aria-label={`编辑日程：${event.title}`}>
-                        <div className={styles.eventTime}>
-                          {event.isAllDay ? <span className={styles.timeStart}>全天</span> : (
-                            <>
-                              <span className={styles.timeStart}>{event.startTime}</span>
-                              <span className={styles.timeEnd}>{event.endTime}</span>
-                            </>
-                          )}
+                      <div className={styles.eventTime}>
+                        {event.isAllDay ? <span className={styles.timeStart}>全天</span> : (
+                          <>
+                            <span className={styles.timeStart}>{event.startTime}</span>
+                            <span className={styles.timeEnd}>{event.endTime}</span>
+                          </>
+                        )}
+                      </div>
+                      {isHappeningNow(event) && <span className={styles.nowIndicator} />}
+                      <span className={styles.tagIcon}>
+                        <Icon name={TAG_CONFIG[event.tag].icon} size={14} />
+                      </span>
+                      <div className={styles.eventBody}>
+                        <span className={styles.eventTitle}>{event.title}</span>
+                        <div className={styles.eventMeta}>
+                          {event.note && <span className={styles.eventNote}>{event.note}</span>}
+                          {recurLabel && <span className={styles.recurLabel}>🔄 {recurLabel}</span>}
+                          {hasConflict && <span className={styles.conflictBadge}>⚠ 冲突</span>}
                         </div>
-                        {isHappeningNow(event) && <span className={styles.nowIndicator} title="正在进行" />}
-                        <span className={styles.tagIcon}>
-                          <Icon name={TAG_CONFIG[event.tag].icon} size={14} />
-                        </span>
-                        <div className={styles.eventBody}>
-                          <span className={styles.eventTitle}>{event.title}</span>
-                          <div className={styles.eventMeta}>
-                            {event.note && <span className={styles.eventNote}>{event.note}</span>}
-                            {recurLabel && <span className={styles.recurLabel}><Icon name="repeat-2" size={10} />{recurLabel}</span>}
-                            {hasConflict && <span className={styles.conflictBadge}><Icon name="triangle-alert" size={10} />冲突</span>}
-                          </div>
-                        </div>
-                      </button>
+                      </div>
                       <button className={styles.deleteBtn}
-                        onClick={(e) => { e.stopPropagation(); handleDelete(event.id); }}
-                        title="删除" aria-label={`删除日程：${event.title}`}>
+                        onClick={(e) => { e.stopPropagation(); handleDelete(event.id); }} title="删除">
                         <Icon name="x" size={14} />
                       </button>
                     </motion.div>
@@ -256,7 +250,7 @@ export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
         className={styles.fab}
         animate={{ scale: fabVisible ? 1 : 0.5, opacity: fabVisible ? 1 : 0 }}
         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-        onClick={handleDetailAdd} title="详细添加" aria-label="新建日程"
+        onClick={handleDetailAdd} title="详细添加"
       >
         <Icon name="plus" size={24} className={styles.fabIcon} />
         <span className={styles.ripple} />

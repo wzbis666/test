@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useAppContext } from '../../context/AppContext';
-import { formatDisplay, navigateDate, parseDate, today } from '../../utils/date';
+import { formatDisplay, parseDate, today } from '../../utils/date';
 import { TAG_CONFIG } from '../../types';
 import type { ViewType, TagColor } from '../../types';
 import Icon from '../Icon';
@@ -20,16 +20,14 @@ export default function Header({ theme, onToggleTheme, onExport, onImport }: Hea
 
   const goToday = () => dispatch({ type: 'SET_DATE', payload: today() });
   const goPrev = () =>
-    dispatch({ type: 'SET_DATE', payload: navigateDate(state.currentDate, state.currentView, -1) });
+    dispatch({ type: 'SET_DATE', payload: currentDate.subtract(1, 'day').format('YYYY-MM-DD') });
   const goNext = () =>
-    dispatch({ type: 'SET_DATE', payload: navigateDate(state.currentDate, state.currentView, 1) });
+    dispatch({ type: 'SET_DATE', payload: currentDate.add(1, 'day').format('YYYY-MM-DD') });
 
   const switchView = (view: ViewType) => dispatch({ type: 'SET_VIEW', payload: view });
 
   const views: ViewType[] = ['day', 'week', 'month'];
   const viewLabels: Record<ViewType, string> = { day: '日', week: '周', month: '月' };
-  const previousLabels: Record<ViewType, string> = { day: '前一天', week: '上一周', month: '上个月' };
-  const nextLabels: Record<ViewType, string> = { day: '后一天', week: '下一周', month: '下个月' };
   const hasFilter = state.searchQuery || state.filterTag !== 'all';
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,14 +45,13 @@ export default function Header({ theme, onToggleTheme, onExport, onImport }: Hea
           <span className={styles.logoText}>珀莱雅 · 轻日程</span>
         </h1>
         <div className={styles.actions}>
-          <button className={styles.iconBtn} onClick={onToggleTheme} title={theme === 'light' ? '暗黑模式' : '浅色模式'}
-            aria-label={theme === 'light' ? '切换到暗黑模式' : '切换到浅色模式'}>
+          <button className={styles.iconBtn} onClick={onToggleTheme} title={theme === 'light' ? '暗黑模式' : '浅色模式'}>
             <Icon name={theme === 'light' ? 'moon' : 'sun'} size={16} />
           </button>
-          <button className={styles.iconBtn} onClick={onExport} title="导出数据" aria-label="导出日程数据">
+          <button className={styles.iconBtn} onClick={onExport} title="导出数据">
             <Icon name="download" size={16} />
           </button>
-          <button className={styles.iconBtn} onClick={() => fileRef.current?.click()} title="导入数据" aria-label="导入日程数据">
+          <button className={styles.iconBtn} onClick={() => fileRef.current?.click()} title="导入数据">
             <Icon name="upload" size={16} />
           </button>
           <input ref={fileRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleImport} />
@@ -62,14 +59,14 @@ export default function Header({ theme, onToggleTheme, onExport, onImport }: Hea
       </div>
 
       <div className={styles.center}>
-        <button className={styles.navBtn} onClick={goPrev} aria-label={previousLabels[state.currentView]}>
+        <button className={styles.navBtn} onClick={goPrev} aria-label="前一天">
           <Icon name="chevron-left" size={18} />
         </button>
         <button className={styles.todayBtn} onClick={goToday}>今天</button>
-        <button className={styles.dateDisplay} onClick={goToday} aria-label="返回今天">
+        <span className={styles.dateDisplay} onClick={goToday}>
           {formatDisplay(currentDate)}
-        </button>
-        <button className={styles.navBtn} onClick={goNext} aria-label={nextLabels[state.currentView]}>
+        </span>
+        <button className={styles.navBtn} onClick={goNext} aria-label="后一天">
           <Icon name="chevron-right" size={18} />
         </button>
       </div>
@@ -81,14 +78,12 @@ export default function Header({ theme, onToggleTheme, onExport, onImport }: Hea
             data-search
             className={styles.searchInput}
             type="text"
-            aria-label="搜索日程"
             placeholder="搜索..."
             value={state.searchQuery}
             onChange={(e) => dispatch({ type: 'SET_SEARCH', payload: e.target.value })}
           />
           {state.searchQuery && (
-            <button className={styles.clearSearch} onClick={() => dispatch({ type: 'SET_SEARCH', payload: '' })}
-              aria-label="清除搜索">
+            <button className={styles.clearSearch} onClick={() => dispatch({ type: 'SET_SEARCH', payload: '' })}>
               <Icon name="x" size={12} />
             </button>
           )}
@@ -96,7 +91,6 @@ export default function Header({ theme, onToggleTheme, onExport, onImport }: Hea
         <select
           className={`${styles.filterSelect} ${state.filterTag !== 'all' ? styles.filterActive : ''}`}
           value={state.filterTag}
-          aria-label="按标签筛选"
           onChange={(e) => dispatch({ type: 'SET_FILTER_TAG', payload: e.target.value as TagColor | 'all' })}
         >
           <option value="all">全部</option>
@@ -110,7 +104,6 @@ export default function Header({ theme, onToggleTheme, onExport, onImport }: Hea
               key={v}
               className={`${styles.viewBtn} ${state.currentView === v ? styles.active : ''}`}
               onClick={() => switchView(v)}
-              aria-pressed={state.currentView === v}
             >
               {viewLabels[v]}
             </button>
