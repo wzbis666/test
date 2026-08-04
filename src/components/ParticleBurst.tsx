@@ -6,7 +6,7 @@ interface ParticleBurstProps {
   onDone: () => void;
 }
 
-const COLORS = ['#0D7B89', '#E8976B', '#4CB8C4', '#F0A878', '#7B6FDE', '#38A08A'];
+const COLORS = ['#12368B', '#E85D4A', '#3D61B5', '#E08020', '#7457A5', '#2E876F'];
 const COUNT = 8;
 
 export default function ParticleBurst({ origin, onDone }: ParticleBurstProps) {

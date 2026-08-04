@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
 import { useEvents } from '../../hooks/useEvents';
-import { useAppContext } from '../../context/AppContext';
+import { useAppContext } from '../../context/useAppContext';
 import { getWeekDays, parseDate, isToday, formatDate } from '../../utils/date';
-import { getRecurringInstances } from '../../utils/recurrence';
+import { getEventInstanceKey } from '../../utils/recurrence';
 import EventCard from '../EventCard/EventCard';
+import Icon from '../Icon';
 import type { Event } from '../../types';
 import styles from './WeekView.module.css';
 
@@ -14,38 +14,30 @@ interface WeekViewProps {
 
 export default function WeekView({ onEditEvent, onCreateEvent }: WeekViewProps) {
   const { state } = useAppContext();
-  const { getEventsByDate } = useEvents();
+  const { getVisibleEventsByDate } = useEvents();
   const weekDays = getWeekDays(parseDate(state.currentDate));
   const dayLabels = ['一', '二', '三', '四', '五', '六', '日'];
-
-  const getDayEvents = useMemo(() => (dateStr: string) => {
-    const direct = getEventsByDate(dateStr);
-    const recurring = getRecurringInstances(state.events, dateStr);
-    const multiDay = state.events.filter(e =>
-      !e.isAllDay && e.endDate !== e.date &&
-      dateStr >= e.date && dateStr <= e.endDate
-    );
-    let all = [...direct, ...recurring, ...multiDay]
-      .sort((a, b) => a.startTime.localeCompare(b.startTime));
-
-    // Filter
-    if (state.searchQuery) {
-      all = all.filter(e =>
-        e.title.includes(state.searchQuery) || e.note.includes(state.searchQuery)
-      );
-    }
-    if (state.filterTag !== 'all') {
-      all = all.filter(e => e.tag === state.filterTag);
-    }
-    return all;
-  }, [state.events, state.searchQuery, state.filterTag, getEventsByDate]);
+  const columns = weekDays.map((day) => {
+    const dateStr = formatDate(day);
+    return { day, dateStr, events: getVisibleEventsByDate(dateStr) };
+  });
+  const eventCount = columns.reduce((total, column) => total + column.events.length, 0);
+  const rangeLabel = `${weekDays[0]!.format('M月D日')} - ${weekDays[6]!.format('M月D日')}`;
 
   return (
-    <div className={styles.container}>
+    <div className={styles.container} data-scroll>
+      <div className={styles.viewHeader}>
+        <div>
+          <span className={styles.eyebrow}>WEEKLY FLOW</span>
+          <h2>本周节奏</h2>
+        </div>
+        <div className={styles.rangeMeta}>
+          <strong>{rangeLabel}</strong>
+          <span>{eventCount} 项日程</span>
+        </div>
+      </div>
       <div className={styles.grid}>
-        {weekDays.map((day, i) => {
-          const dateStr = formatDate(day);
-          const dayEvents = getDayEvents(dateStr);
+        {columns.map(({ day, dateStr, events: dayEvents }, i) => {
           const todayFlag = isToday(day);
 
           return (
@@ -59,14 +51,15 @@ export default function WeekView({ onEditEvent, onCreateEvent }: WeekViewProps) 
               <div className={styles.columnBody}>
                 {dayEvents.map((event) => (
                   <EventCard
-                    key={event.id + (('_instanceDate' in event) ? (event as any)._instanceDate : '')}
+                    key={getEventInstanceKey(event)}
                     event={event}
                     onClick={onEditEvent}
                     compact
                   />
                 ))}
-                <button className={styles.addBtn} onClick={() => onCreateEvent(dateStr)}>
-                  + 新建
+                <button className={styles.addBtn} onClick={() => onCreateEvent(dateStr)} aria-label={`${day.format('M月D日')}新建日程`}>
+                  <Icon name="plus" size={14} />
+                  <span>新建</span>
                 </button>
               </div>
             </div>

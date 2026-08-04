@@ -1,15 +1,87 @@
 .container {
   position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
+  inset: var(--header-height) 0 0;
+  z-index: 3;
   overflow: hidden;
+  pointer-events: none;
 }
 
-.fish {
+.current {
   position: absolute;
-  height: auto;
-  transition: left var(--transit, 2s) ease-in-out, top var(--transit, 2s) ease-in-out, right var(--transit, 2s) ease-in-out, bottom var(--transit, 2s) ease-in-out;
-  will-change: left, top, right, bottom;
-  filter: url("#water-ripple");
+  border: 1px solid color-mix(in srgb, var(--brand-blue) 22%, transparent);
+  border-radius: 50%;
+  opacity: .42;
+  will-change: transform;
+  filter: blur(.2px);
+  animation: current-drift 18s ease-in-out infinite alternate;
+}
+
+.current::before,
+.current::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border: inherit;
+  border-radius: inherit;
+}
+
+.current::after {
+  inset: 27%;
+}
+
+.currentPrimary {
+  left: -160px;
+  bottom: -180px;
+  width: 440px;
+  height: 440px;
+}
+
+.currentSecondary {
+  top: -150px;
+  right: -130px;
+  width: 360px;
+  height: 360px;
+  opacity: .24;
+  animation-duration: 24s;
+  animation-direction: alternate-reverse;
+}
+
+.glint {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 220px;
+  height: 1px;
+  opacity: .7;
+  background: linear-gradient(90deg, transparent, var(--brand-blue), transparent);
+  transform-origin: left;
+  animation: glint-pulse 6s ease-in-out infinite;
+}
+
+[data-theme="dark"] .current {
+  border-color: rgba(130, 162, 238, .08);
+  opacity: .65;
+}
+
+@keyframes current-drift {
+  from { transform: translate3d(-8px, 7px, 0) rotate(-4deg); }
+  to { transform: translate3d(16px, -10px, 0) rotate(3deg); }
+}
+
+@keyframes glint-pulse {
+  0%, 100% { opacity: .28; transform: scaleX(.58); }
+  50% { opacity: .78; transform: scaleX(1); }
+}
+
+@media (max-width: 900px) {
+  .container {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .current,
+  .glint {
+    animation: none;
+  }
 }

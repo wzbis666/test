@@ -3,8 +3,8 @@
 极简、开箱即用的网页版日程管理工具。打开浏览器即用，数据存储在浏览器本地，无需注册登录。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react" alt="React">
-  <img src="https://img.shields.io/badge/TypeScript-5-blue?logo=typescript" alt="TypeScript">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-6-blue?logo=typescript" alt="TypeScript">
   <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite" alt="Vite">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
 </p>
@@ -37,10 +37,14 @@ git clone https://github.com/wzbis666/test.git
 cd test
 
 # 安装依赖
-npm install
+npm ci
 
 # 启动开发服务器
 npm run dev
+
+# 运行测试与代码检查
+npm test
+npm run lint
 
 # 生产构建
 npm run build
@@ -66,7 +70,7 @@ npm run build
 
 | 层面 | 技术 |
 |------|------|
-| 框架 | React 18 + TypeScript |
+| 框架 | React 19 + TypeScript 6 |
 | 构建 | Vite |
 | 样式 | CSS Modules |
 | 日期 | dayjs |

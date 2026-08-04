@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useReducer } from 'react';
+import React, { useReducer } from 'react';
 import type { AppState, AppAction, Event } from '../types';
 import { today } from '../utils/date';
+import { AppContext } from './contextValue';
 
 const initialState: AppState = {
   events: [],
@@ -14,6 +15,8 @@ function reducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'ADD_EVENT':
       return { ...state, events: [...state.events, action.payload] };
+    case 'ADD_EVENTS':
+      return { ...state, events: [...state.events, ...action.payload] };
     case 'UPDATE_EVENT':
       return {
         ...state,
@@ -39,13 +42,6 @@ function reducer(state: AppState, action: AppAction): AppState {
   }
 }
 
-interface AppContextValue {
-  state: AppState;
-  dispatch: React.Dispatch<AppAction>;
-}
-
-const AppContext = createContext<AppContextValue | null>(null);
-
 export function AppProvider({
   children,
   initialEvents = [],
@@ -63,10 +59,4 @@ export function AppProvider({
       {children}
     </AppContext.Provider>
   );
-}
-
-export function useAppContext() {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useAppContext must be used within AppProvider');
-  return ctx;
 }

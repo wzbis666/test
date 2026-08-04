@@ -4,43 +4,44 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="/proya-logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0D7B89" />
+    <meta name="theme-color" content="#12368B" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
-    <title>珀莱雅 · 轻日程</title>
+    <title>珀莱雅日程工作台</title>
     <style>
       #splash {
         position: fixed; inset: 0; z-index: 9999;
-        background: #F6F9FB; display: flex;
+        background: #F7F8FB; display: flex;
         flex-direction: column; align-items: center; justify-content: center;
         transition: opacity .35s ease, visibility .35s ease;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+        font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
       }
       #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
       .splash-logo {
-        height: 32px; width: auto; margin-bottom: 12px;
+        height: 42px; width: auto; margin-bottom: 16px;
         animation: splashPulse 2s ease-in-out infinite;
       }
       .splash-sub {
-        font-size: 13px; color: #93A5AA; letter-spacing: .08em;
-        font-family: "Noto Serif SC", "Songti SC", serif;
+        font-size: 13px; color: #4C5A6E; letter-spacing: 0;
+        font-family: "DIN Alternate", "Avenir Next", "PingFang SC", sans-serif;
       }
       @keyframes splashPulse {
         0%, 100% { opacity: .8; transform: scale(1); }
         50% { opacity: 1; transform: scale(1.04); }
       }
       @media (prefers-color-scheme: dark) {
-        #splash { background: #0F1A1E; }
-        .splash-sub { color: #5C747A; }
+        #splash { background: #0C1018; }
+        .splash-logo { filter: brightness(0) invert(1); }
+        .splash-sub { color: #BCC5D4; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash-logo { animation: none; }
       }
     </style>
   </head>
   <body>
     <div id="splash">
-      <img src="/proya-logo.png" alt="珀莱雅 · 轻日程" class="splash-logo" />
-      <div class="splash-sub">珀莱雅 · 轻日程</div>
+      <img src="/proya-logo.png" alt="PROYA 珀莱雅" class="splash-logo" />
+      <div class="splash-sub">日程工作台</div>
     </div>
     <div id="root"></div>
     <script>
