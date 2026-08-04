@@ -1,15 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { AppProvider } from './context/AppContext';
-import { useAppContext } from './context/useAppContext';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AppProvider, useAppContext } from './context/AppContext';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useEvents } from './hooks/useEvents';
 import { useTheme } from './hooks/useTheme';
 import { useTimeOfDay } from './hooks/useTimeOfDay';
-import { navigateDate, today as todayStr } from './utils/date';
-import { normalizeStoredEvents, parseImportedEvents } from './utils/events';
+import { today as todayStr } from './utils/date';
+import { generateId } from './utils/id';
 import { scheduleNotification, cancelNotification, requestNotificationPermission } from './utils/notifications';
-import { showToast } from './utils/toast';
 import Header from './components/Header/Header';
 import DayView from './components/DayView/DayView';
 import WeekView from './components/WeekView/WeekView';
@@ -17,8 +15,8 @@ import MonthView from './components/MonthView/MonthView';
 import EventModal from './components/EventModal/EventModal';
 import MiniCalendar from './components/MiniCalendar/MiniCalendar';
 import FishSwim from './components/FishSwim';
-import ToastContainer from './components/Toast/Toast';
-import type { Event, EventInput } from './types';
+import ToastContainer, { showToast } from './components/Toast/Toast';
+import type { Event, TagColor, ViewType, RecurrenceType } from './types';
 
 interface ModalState {
   open: boolean;
@@ -29,7 +27,7 @@ interface ModalState {
 
 function AppInner() {
   const { state, dispatch } = useAppContext();
-  const { createEvent, updateEvent, deleteEvent, addEvents, events } = useEvents();
+  const { createEvent, updateEvent, deleteEvent, events } = useEvents();
   const { theme, toggle: toggleTheme } = useTheme();
   const timeOfDay = useTimeOfDay();
   const [modal, setModal] = useState<ModalState>({
@@ -51,18 +49,32 @@ function AppInner() {
     }
   }, []);
 
+  // Detect ocean background image
   useEffect(() => {
-    const timers = notificationTimers.current;
-    timers.forEach((id) => cancelNotification(id));
-    timers.clear();
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) document.querySelector('.app-shell')?.classList.add('has-ocean-bg');
+    };
+    img.src = '/ocean-bg.webp';
+    return () => { cancelled = true; img.onload = null; };
+  }, []);
+
+  useEffect(() => {
+    requestNotificationPermission();
+  }, []);
+
+  useEffect(() => {
+    notificationTimers.current.forEach((id) => cancelNotification(id));
+    notificationTimers.current.clear();
     events.forEach((event) => {
-      if (event.reminderMinutes > 0 && !event.completed) {
+      if (event.reminderMinutes > 0) {
         const timerId = scheduleNotification(event);
-        if (timerId !== null) timers.set(event.id, timerId);
+        if (timerId !== null) notificationTimers.current.set(event.id, timerId);
       }
     });
     return () => {
-      timers.forEach((id) => cancelNotification(id));
+      notificationTimers.current.forEach((id) => cancelNotification(id));
     };
   }, [events]);
 
@@ -84,17 +96,30 @@ function AppInner() {
     reader.onload = (e) => {
       try {
         const result = e.target?.result;
-        if (typeof result !== 'string') throw new Error('无法读取文件');
-        const imported = parseImportedEvents(JSON.parse(result));
-        addEvents(imported);
-        showToast(`已导入 ${imported.length} 条日程`);
+        if (typeof result !== 'string') return;
+        const imported = JSON.parse(result);
+        if (!Array.isArray(imported)) throw new Error('格式错误');
+        // Merge: add imported events with new IDs to avoid conflicts
+        // Runtime validation: JSON.parse returns unknown; we trust the shape for import
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const merged = (imported as any[]).map((ev: any) => ({
+          ...ev,
+          id: ev.id || generateId(),
+          createdAt: ev.createdAt || Date.now(),
+          updatedAt: Date.now(),
+          isAllDay: ev.isAllDay ?? false,
+          endDate: ev.endDate || ev.date,
+          recurrence: ev.recurrence || { type: 'none', interval: 1 },
+          reminderMinutes: ev.reminderMinutes ?? 0,
+        }));
+        merged.forEach((ev: Event) => dispatch({ type: 'ADD_EVENT', payload: ev }));
+        showToast(`已导入 ${merged.length} 条日程`);
       } catch {
         showToast('导入失败：文件格式不正确');
       }
     };
-    reader.onerror = () => showToast('导入失败：无法读取文件');
     reader.readAsText(file);
-  }, [addEvents]);
+  }, [dispatch]);
 
   // --- modal ---
   const openCreate = useCallback((date: string, startTime?: string) => {
@@ -110,10 +135,9 @@ function AppInner() {
   }, []);
 
   const handleSave = useCallback(
-    async (data: EventInput & { id?: string }) => {
-      if ((data.reminderMinutes ?? 0) > 0) {
-        await requestNotificationPermission();
-      }
+    (data: { id?: string; title: string; date: string; startTime: string; endTime: string;
+      tag: TagColor; note: string; isAllDay: boolean; endDate: string;
+      recurrence: { type: RecurrenceType; interval: number }; reminderMinutes: number }) => {
       if (data.id) {
         updateEvent({ ...data, id: data.id });
       } else {
@@ -133,12 +157,23 @@ function AppInner() {
         showToast('日程已删除', {
           label: '撤销',
           onClick: () => {
-            addEvents([deletedEvent]);
+            createEvent({
+              title: deletedEvent.title,
+              date: deletedEvent.date,
+              startTime: deletedEvent.startTime,
+              endTime: deletedEvent.endTime,
+              tag: deletedEvent.tag,
+              note: deletedEvent.note,
+              isAllDay: deletedEvent.isAllDay,
+              endDate: deletedEvent.endDate,
+              recurrence: deletedEvent.recurrence,
+              reminderMinutes: deletedEvent.reminderMinutes,
+            });
           },
         });
       }
     },
-    [deleteEvent, closeModal, events, addEvents]
+    [deleteEvent, closeModal, events, createEvent]
   );
 
   // --- keyboard ---
@@ -146,16 +181,16 @@ function AppInner() {
     const handleKey = (e: KeyboardEvent) => {
       if (modal.open) return;
       const el = e.target as HTMLElement;
+      if ((el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') &&
+          !el.closest('[class*="quickAdd"]') && !el.hasAttribute('data-search')) return;
+
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openCreate(state.currentDate); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); dispatch({ type: 'SET_DATE', payload: getPrevDate(state.currentDate, state.currentView) }); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); dispatch({ type: 'SET_DATE', payload: getNextDate(state.currentDate, state.currentView) }); }
       if ((e.key === 'f' || e.key === 'F') && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         document.querySelector<HTMLInputElement>('[data-search]')?.focus();
-        return;
       }
-      if (el.matches('input, textarea, select, [contenteditable="true"]')) return;
-
-      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openCreate(state.currentDate); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); dispatch({ type: 'SET_DATE', payload: navigateDate(state.currentDate, state.currentView, -1) }); }
-      if (e.key === 'ArrowRight') { e.preventDefault(); dispatch({ type: 'SET_DATE', payload: navigateDate(state.currentDate, state.currentView, 1) }); }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
@@ -181,54 +216,55 @@ function AppInner() {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className={`app-shell period-${timeOfDay}`} onClick={handleRipple}>
-        <FishSwim />
-        <Header
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onExport={handleExport}
-          onImport={handleImport}
-          onCreate={() => openCreate(state.currentDate)}
-        />
-        <div className="main-layout">
-          <MiniCalendar />
-          <main className="view-container">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={state.currentView}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: .22, ease: [0.22, 1, 0.36, 1] }}
-                style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
-              >
-                {renderView()}
-              </motion.div>
-            </AnimatePresence>
-          </main>
-        </div>
-        <AnimatePresence>
-          {modal.open && (
-            <EventModal
-              date={modal.date}
-              startTime={modal.startTime}
-              event={modal.event}
-              onSave={handleSave}
-              onDelete={handleDelete}
-              onClose={closeModal}
-            />
-          )}
-        </AnimatePresence>
-        <ToastContainer />
+    <div className={`app-shell period-${timeOfDay}`} onClick={handleRipple}>
+      <FishSwim />
+      <Header theme={theme} onToggleTheme={toggleTheme} onExport={handleExport} onImport={handleImport} />
+      <div className="main-layout">
+        <MiniCalendar />
+        <main className="view-container">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={state.currentView}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: .18, ease: 'easeOut' }}
+              style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
+              {renderView()}
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
-    </MotionConfig>
+      {modal.open && (
+        <EventModal
+          date={modal.date}
+          startTime={modal.startTime}
+          event={modal.event}
+          onSave={handleSave}
+          onDelete={handleDelete}
+          onClose={closeModal}
+        />
+      )}
+      <ToastContainer />
+    </div>
   );
 }
 
+function getPrevDate(current: string, view: ViewType): string {
+  const d = new Date(current);
+  switch (view) { case 'day': d.setDate(d.getDate() - 1); break; case 'week': d.setDate(d.getDate() - 7); break; case 'month': d.setMonth(d.getMonth() - 1); break; }
+  return d.toISOString().slice(0, 10);
+}
+
+function getNextDate(current: string, view: ViewType): string {
+  const d = new Date(current);
+  switch (view) { case 'day': d.setDate(d.getDate() + 1); break; case 'week': d.setDate(d.getDate() + 7); break; case 'month': d.setMonth(d.getMonth() + 1); break; }
+  return d.toISOString().slice(0, 10);
+}
+
 export default function App() {
-  const [storedEvents] = useLocalStorage<unknown>('light-schedule-events', []);
-  const [events] = useState(() => normalizeStoredEvents(storedEvents));
+  const [events] = useLocalStorage<Event[]>('light-schedule-events', []);
   return (
     <AppProvider initialEvents={events}>
       <SyncEvents />

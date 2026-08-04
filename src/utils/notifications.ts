@@ -1,14 +1,12 @@
 import type { Event } from '../types';
 
+let permission: NotificationPermission = 'default';
+
 export async function requestNotificationPermission(): Promise<boolean> {
   if (!('Notification' in window)) return false;
-  if (Notification.permission === 'granted') return true;
-  if (Notification.permission === 'denied') return false;
-  try {
-    return (await Notification.requestPermission()) === 'granted';
-  } catch {
-    return false;
-  }
+  if (permission === 'granted') return true;
+  permission = await Notification.requestPermission();
+  return permission === 'granted';
 }
 
 /**
@@ -16,14 +14,16 @@ export async function requestNotificationPermission(): Promise<boolean> {
  * 返回 timeout ID，可用于取消
  */
 export function scheduleNotification(event: Event): number | null {
-  if (!('Notification' in window) || Notification.permission !== 'granted' || event.reminderMinutes <= 0) return null;
+  if (!('Notification' in window) || event.reminderMinutes <= 0) return null;
 
-  const eventTime = new Date(`${event.date}T${event.startTime}:00`);
+  const [h, m] = event.startTime.split(':').map(Number);
+  const eventTime = new Date(event.date);
+  eventTime.setHours(h, m, 0, 0);
 
   const notifyAt = eventTime.getTime() - event.reminderMinutes * 60 * 1000;
   const delay = notifyAt - Date.now();
 
-  if (delay <= 0 || delay > 2_147_483_647) return null;
+  if (delay <= 0) return null; // already passed
 
   return window.setTimeout(() => {
     if (Notification.permission === 'granted') {

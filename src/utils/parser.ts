@@ -1,7 +1,4 @@
 import dayjs from 'dayjs';
-import isoWeek from 'dayjs/plugin/isoWeek';
-
-dayjs.extend(isoWeek);
 
 export interface ParsedEvent {
   title: string;
@@ -80,20 +77,19 @@ export function parseQuickAdd(input: string): ParsedEvent | null {
   // "HH:mm-HH:mm" or "HH:mm~HH:mm" or "H:mm-H:mm"
   const timeRangeMatch = title.match(/(\d{1,2}):(\d{2})\s*[-~至到]\s*(\d{1,2}):(\d{2})/);
   if (timeRangeMatch) {
-    const startHour = Number(timeRangeMatch[1]);
-    const startMinute = Number(timeRangeMatch[2]);
-    const endHour = Number(timeRangeMatch[3]);
-    const endMinute = Number(timeRangeMatch[4]);
-    if (startHour > 23 || endHour > 23 || startMinute > 59 || endMinute > 59) return null;
-    const pad = (n: number) => String(n).padStart(2, '0');
-    startTime = `${pad(startHour)}:${pad(startMinute)}`;
-    endTime = `${pad(endHour)}:${pad(endMinute)}`;
-    if (startTime >= endTime) return null;
+    const pad = (n: string) => n.padStart(2, '0');
+    startTime = pad(timeRangeMatch[1]!) + ':' + timeRangeMatch[2]!;
+    endTime = pad(timeRangeMatch[3]!) + ':' + timeRangeMatch[4]!;
     title = title.replace(timeRangeMatch[0], '').trim();
     return { title, date: dateStr, startTime, endTime, isAllDay };
   }
 
   // "下午3点" or "下午3点半" or "下午三点" or "下午3:30" or "3pm" style
+  const periodMap: Record<string, number> = {
+    '上午': 0, '早上': 0, '早晨': 0,
+    '中午': 12, '下午': 12, '傍晚': 16, '晚上': 18,
+  };
+
   // "下午 3 点 半" / "下午3:30" / "下午3点半" / "下午三点半"
   const cnDigits: Record<string, number> = {
     '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5,
@@ -111,28 +107,21 @@ export function parseQuickAdd(input: string): ParsedEvent | null {
       hour = parseInt(hourStr);
     }
 
+    const period = timeMatch[1];
+    if (period && periodMap[period] !== undefined) {
+      hour += periodMap[period]!;
+    }
+
     // Handle "半"
     const minStr = timeMatch[3];
     let minutes = 0;
     if (minStr === '半') minutes = 30;
     else if (minStr) minutes = parseInt(minStr);
 
-    if (hour > 23 || minutes > 59) return null;
-    const period = timeMatch[1];
-    if (period === '上午' || period === '早上' || period === '早晨') {
-      if (hour === 12) hour = 0;
-    } else if (period === '中午') {
-      if (hour < 11) hour += 12;
-    } else if (period && hour < 12) {
-      hour += 12;
-    }
-    if (hour > 23) return null;
-
     const pad = (n: number) => String(n).padStart(2, '0');
     startTime = pad(hour) + ':' + pad(minutes);
-    const endMinutes = Math.min(hour * 60 + minutes + 60, 23 * 60 + 59);
-    endTime = pad(Math.floor(endMinutes / 60)) + ':' + pad(endMinutes % 60);
-    if (startTime >= endTime) return null;
+    const endMinutes = hour * 60 + minutes + 60;
+    endTime = pad(Math.floor(endMinutes / 60) % 24) + ':' + pad(endMinutes % 60);
 
     title = title.replace(timeMatch[0], '').trim();
   }

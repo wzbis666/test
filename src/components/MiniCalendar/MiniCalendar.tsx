@@ -1,38 +1,45 @@
 import { useMemo } from 'react';
-import { useAppContext } from '../../context/useAppContext';
-import { useEvents } from '../../hooks/useEvents';
-import { parseDate, formatDate, getMonthGrid, isToday, isSameDay, navigateDate } from '../../utils/date';
+import { useAppContext } from '../../context/AppContext';
+import { parseDate, formatDate, getMonthGrid, isToday, isSameDay } from '../../utils/date';
+import { getRecurringInstances } from '../../utils/recurrence';
 import Icon from '../Icon';
 import styles from './MiniCalendar.module.css';
 
 export default function MiniCalendar() {
   const { state, dispatch } = useAppContext();
-  const { getVisibleEventsByDate } = useEvents();
-  const currentDate = useMemo(() => parseDate(state.currentDate), [state.currentDate]);
-  const monthKey = currentDate.format('YYYY-MM');
-  const grid = useMemo(() => getMonthGrid(parseDate(`${monthKey}-01`)), [monthKey]);
+  const currentDate = parseDate(state.currentDate);
+  const grid = getMonthGrid(currentDate);
   const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
-  const selectedEvents = getVisibleEventsByDate(state.currentDate);
-  const completedCount = selectedEvents.filter((event) => event.completed).length;
-  const completion = selectedEvents.length === 0
-    ? 0
-    : Math.round((completedCount / selectedEvents.length) * 100);
 
   const dayEventCounts = useMemo(() => {
     const map = new Map<string, number>();
+    state.events.forEach((e) => {
+      map.set(e.date, (map.get(e.date) || 0) + 1);
+      if (e.endDate !== e.date) {
+        let d = parseDate(e.date);
+        const end = parseDate(e.endDate);
+        while (d.isBefore(end) || d.isSame(end, 'day')) {
+          const ds = formatDate(d);
+          map.set(ds, (map.get(ds) || 0) + 1);
+          d = d.add(1, 'day');
+        }
+      }
+    });
+    // Include recurring instances for visible grid dates
     grid.forEach((day) => {
       const ds = formatDate(day);
-      map.set(ds, getVisibleEventsByDate(ds).length);
+      const instances = getRecurringInstances(state.events, ds);
+      map.set(ds, (map.get(ds) || 0) + instances.length);
     });
     return map;
-  }, [getVisibleEventsByDate, grid]);
+  }, [state.events, grid]);
 
   const goPrevMonth = () => {
-    dispatch({ type: 'SET_DATE', payload: navigateDate(state.currentDate, 'month', -1) });
+    dispatch({ type: 'SET_DATE', payload: currentDate.subtract(1, 'month').format('YYYY-MM-DD') });
   };
 
   const goNextMonth = () => {
-    dispatch({ type: 'SET_DATE', payload: navigateDate(state.currentDate, 'month', 1) });
+    dispatch({ type: 'SET_DATE', payload: currentDate.add(1, 'month').format('YYYY-MM-DD') });
   };
 
   const handleDayClick = (dateStr: string) => {
@@ -42,31 +49,10 @@ export default function MiniCalendar() {
 
   return (
     <aside className={styles.sidebar}>
-      <div className={styles.brandPanel}>
-        <div className={styles.brandPanelTop}>
-          <span>PROYA TIME LAB</span>
-          <span className={styles.flowStatus}><span />FLOW ACTIVE</span>
-        </div>
-        <div className={styles.selectedDate}>{currentDate.format('M月D日 dddd')}</div>
-        <div className={styles.progressMeta}>
-          <span>今日时间流</span>
-          <strong>{completedCount}/{selectedEvents.length}</strong>
-        </div>
-        <div
-          className={styles.progressTrack}
-          role="progressbar"
-          aria-label="当日日程完成度"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={completion}
-        >
-          <span style={{ width: `${completion}%` }} />
-        </div>
-      </div>
       <div className={styles.monthHeader}>
-        <button className={styles.monthNav} onClick={goPrevMonth} aria-label="上个月"><Icon name="chevron-left" size={14} /></button>
+        <button className={styles.monthNav} onClick={goPrevMonth}><Icon name="chevron-left" size={14} /></button>
         <span className={styles.monthLabel}>{currentDate.format('YYYY年M月')}</span>
-        <button className={styles.monthNav} onClick={goNextMonth} aria-label="下个月"><Icon name="chevron-right" size={14} /></button>
+        <button className={styles.monthNav} onClick={goNextMonth}><Icon name="chevron-right" size={14} /></button>
       </div>
       <div className={styles.weekRow}>
         {weekDays.map((d) => (
@@ -86,9 +72,6 @@ export default function MiniCalendar() {
               key={dateStr}
               className={`${styles.day} ${!isCurrentMonth ? styles.otherMonth : ''} ${isTodayFlag ? styles.today : ''} ${isSelected ? styles.selected : ''}`}
               onClick={() => handleDayClick(dateStr)}
-              aria-label={`${day.format('YYYY年M月D日')}，${count} 项日程`}
-              aria-current={isTodayFlag ? 'date' : undefined}
-              aria-pressed={isSelected}
             >
               <span className={styles.dayNum}>{day.date()}</span>
               {count > 0 && <span className={`${styles.badge} ${isSelected ? styles.badgeSelected : ''}`}>{count}</span>}

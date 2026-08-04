@@ -1,15 +1,28 @@
 import { useCallback } from 'react';
-import { useAppContext } from '../context/useAppContext';
+import { useAppContext } from '../context/AppContext';
 import { generateId } from '../utils/id';
-import { getEventsForDate } from '../utils/recurrence';
 import { createDefaultEvent } from '../types';
-import type { Event, EventInput } from '../types';
+import type { Event, TagColor, Recurrence } from '../types';
+
+interface CreateEventInput {
+  title: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  tag: TagColor;
+  note: string;
+  isAllDay?: boolean;
+  endDate?: string;
+  recurrence?: Recurrence;
+  reminderMinutes?: number;
+  completed?: boolean;
+}
 
 export function useEvents() {
   const { state, dispatch } = useAppContext();
 
   const createEvent = useCallback(
-    (input: EventInput) => {
+    (input: CreateEventInput) => {
       const now = Date.now();
       const base = createDefaultEvent(input.date, input.startTime);
       const event: Event = {
@@ -36,7 +49,7 @@ export function useEvents() {
   );
 
   const updateEvent = useCallback(
-    (input: EventInput & { id: string }) => {
+    (input: CreateEventInput & { id: string }) => {
       const existing = state.events.find((e) => e.id === input.id);
       const event: Event = {
         id: input.id,
@@ -67,18 +80,11 @@ export function useEvents() {
     [dispatch]
   );
 
-  const addEvents = useCallback(
-    (eventsToAdd: Event[]) => {
-      dispatch({ type: 'ADD_EVENTS', payload: eventsToAdd });
-    },
-    [dispatch]
-  );
-
   const getEventsByDate = useCallback(
     (date: string) => {
-      return getEventsForDate(state.events, date)
+      return state.events
+        .filter((e) => e.date === date)
         .sort((a, b) => {
-          if (a.isAllDay !== b.isAllDay) return a.isAllDay ? -1 : 1;
           const [ah, am] = a.startTime.split(':').map(Number);
           const [bh, bm] = b.startTime.split(':').map(Number);
           return (ah! * 60 + am!) - (bh! * 60 + bm!);
@@ -87,27 +93,5 @@ export function useEvents() {
     [state.events]
   );
 
-  const getVisibleEventsByDate = useCallback(
-    (date: string) => {
-      const query = state.searchQuery.trim().toLocaleLowerCase();
-      return getEventsByDate(date).filter((event) => {
-        const matchesQuery = !query ||
-          event.title.toLocaleLowerCase().includes(query) ||
-          event.note.toLocaleLowerCase().includes(query);
-        const matchesTag = state.filterTag === 'all' || event.tag === state.filterTag;
-        return matchesQuery && matchesTag;
-      });
-    },
-    [getEventsByDate, state.searchQuery, state.filterTag]
-  );
-
-  return {
-    events: state.events,
-    createEvent,
-    updateEvent,
-    deleteEvent,
-    addEvents,
-    getEventsByDate,
-    getVisibleEventsByDate,
-  };
+  return { events: state.events, createEvent, updateEvent, deleteEvent, getEventsByDate };
 }

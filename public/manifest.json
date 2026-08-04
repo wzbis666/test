@@ -1,15 +1,15 @@
 {
-  "name": "珀莱雅日程工作台",
-  "short_name": "PROYA 日程",
-  "description": "珀莱雅品牌化本地日程工作台",
+  "name": "轻日程",
+  "short_name": "轻日程",
+  "description": "极简本地日程管理工具",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F8FB",
-  "theme_color": "#12368B",
+  "background_color": "#F6F9FB",
+  "theme_color": "#0D7B89",
   "orientation": "any",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%2312368B'/><rect x='20' y='25' width='60' height='55' rx='8' fill='none' stroke='%23FFFFFF' stroke-width='3'/><line x1='20' y1='40' x2='80' y2='40' stroke='%23FFFFFF' stroke-width='3'/><line x1='34' y1='14' x2='34' y2='29' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='round'/><line x1='66' y1='14' x2='66' y2='29' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='round'/><circle cx='66' cy='62' r='6' fill='%23E85D4A'/></svg>",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230D7B89'/><rect x='20' y='25' width='60' height='55' rx='8' fill='none' stroke='%23E8976B' stroke-width='3'/><line x1='20' y1='40' x2='80' y2='40' stroke='%23E8976B' stroke-width='3'/><line x1='34' y1='14' x2='34' y2='29' stroke='%23E8976B' stroke-width='3' stroke-linecap='round'/><line x1='66' y1='14' x2='66' y2='29' stroke='%23E8976B' stroke-width='3' stroke-linecap='round'/></svg>",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

@@ -26,20 +26,6 @@ export interface Event {
   updatedAt: number;
 }
 
-export interface EventInput {
-  title: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  tag: TagColor;
-  note: string;
-  isAllDay?: boolean;
-  endDate?: string;
-  recurrence?: Recurrence;
-  reminderMinutes?: number;
-  completed?: boolean;
-}
-
 export interface AppState {
   events: Event[];
   currentView: ViewType;
@@ -50,7 +36,6 @@ export interface AppState {
 
 export type AppAction =
   | { type: 'ADD_EVENT'; payload: Event }
-  | { type: 'ADD_EVENTS'; payload: Event[] }
   | { type: 'UPDATE_EVENT'; payload: Event }
   | { type: 'DELETE_EVENT'; payload: string }
   | { type: 'SET_VIEW'; payload: ViewType }
@@ -59,12 +44,12 @@ export type AppAction =
   | { type: 'SET_FILTER_TAG'; payload: TagColor | 'all' };
 
 export const TAG_CONFIG: Record<TagColor, { label: string; icon: string; color: string; bg: string; border: string }> = {
-  red:    { label: '工作', icon: 'briefcase', color: '#D84F5F', bg: '#FFF0F2', border: '#F6CBD1' },
-  orange: { label: '紧急', icon: 'flame', color: '#D96C32', bg: '#FFF4EB', border: '#F4D6C2' },
-  blue:   { label: '会议', icon: 'message-square', color: '#2458C6', bg: '#EEF3FF', border: '#CEDAFA' },
-  green:  { label: '个人', icon: 'home', color: '#2E876F', bg: '#EDF8F4', border: '#CBE8DE' },
-  purple: { label: '健康', icon: 'heart', color: '#7457A5', bg: '#F5F0FA', border: '#DDD1EB' },
-  gray:   { label: '其他', icon: 'pin', color: '#657286', bg: '#F0F2F5', border: '#D9DEE5' },
+  red:    { label: '工作', icon: 'briefcase', color: '#E05060', bg: '#FDE8EC', border: '#FAC8D0' },
+  orange: { label: '紧急', icon: 'flame',      color: '#E88550', bg: '#FDF0E5', border: '#FAD8C0' },
+  blue:   { label: '会议', icon: 'message-square', color: '#0D8BA0', bg: '#E5F4F7', border: '#C4E4EB' },
+  green:  { label: '个人', icon: 'home',       color: '#38A08A', bg: '#E6F5F2', border: '#C0E8DE' },
+  purple: { label: '健康', icon: 'heart',      color: '#7B6FDE', bg: '#EFEDFC', border: '#DAD5F8' },
+  gray:   { label: '其他', icon: 'pin',        color: '#6B8890', bg: '#EBF2F4', border: '#D4E0E4' },
 };
 
 export const RECURRENCE_LABELS: Record<RecurrenceType, string> = {
