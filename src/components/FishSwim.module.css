@@ -11,5 +11,14 @@
   height: auto;
   transition: left var(--transit, 2s) ease-in-out, top var(--transit, 2s) ease-in-out, right var(--transit, 2s) ease-in-out, bottom var(--transit, 2s) ease-in-out;
   will-change: left, top, right, bottom;
-  filter: url("#water-ripple");
+  filter: hue-rotate(18deg) saturate(.72) drop-shadow(0 14px 26px rgba(18,54,139,.12));
+}
+
+[data-theme="dark"] .fish {
+  opacity: .1 !important;
+  filter: saturate(.6) brightness(1.3) drop-shadow(0 14px 28px rgba(65,123,220,.18));
+}
+
+@media (max-width: 640px) {
+  .fish { transform: scale(.74); transform-origin: center; }
 }

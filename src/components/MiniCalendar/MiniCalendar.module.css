@@ -1,12 +1,14 @@
 .sidebar {
-  width: 220px;
+  width: 238px;
   flex-shrink: 0;
   border-right: 1px solid var(--color-border-light);
-  padding: 16px 14px;
+  padding: 22px 18px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   overflow-y: auto;
+  background: rgba(255,255,255,.48);
+  backdrop-filter: blur(16px);
 }
 
 .monthHeader {
@@ -18,8 +20,9 @@
 
 .monthLabel {
   font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-text);
+  font-weight: 650;
+  color: var(--color-primary);
+  letter-spacing: .06em;
 }
 
 .monthNav {
@@ -75,7 +78,8 @@
   font-family: inherit;
 }
 .day:hover {
-  background: var(--color-surface);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
 }
 .day.otherMonth {
   opacity: .3;
@@ -88,6 +92,7 @@
 .day.selected {
   background: var(--color-primary);
   color: #fff;
+  box-shadow: 0 5px 12px rgba(18,54,139,.2);
 }
 .day.selected.today {
   color: #fff;

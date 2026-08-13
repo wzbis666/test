@@ -6,16 +6,16 @@ interface ParticleBurstProps {
   onDone: () => void;
 }
 
-const COLORS = ['#0D7B89', '#E8976B', '#4CB8C4', '#F0A878', '#7B6FDE', '#38A08A'];
-const COUNT = 8;
+const COLORS = ['#12368B', '#D92D3A', '#7EAAEA', '#DDE9F8', '#8092B3', '#FFFFFF'];
+const COUNT = 10;
 
 export default function ParticleBurst({ origin, onDone }: ParticleBurstProps) {
   const [particles] = useState(() =>
     Array.from({ length: COUNT }, (_, i) => ({
       id: i,
       angle: (i / COUNT) * 360 + Math.random() * 20,
-      distance: 30 + Math.random() * 50,
-      size: 4 + Math.random() * 6,
+      distance: 36 + Math.random() * 58,
+      size: 3 + Math.random() * 7,
       color: COLORS[i % COLORS.length]!,
       duration: .5 + Math.random() * .4,
     }))
@@ -40,7 +40,8 @@ export default function ParticleBurst({ origin, onDone }: ParticleBurstProps) {
           transition={{ duration: p.duration, ease: 'easeOut' }}
           style={{
             position: 'fixed', width: p.size, height: p.size,
-            borderRadius: '50%', background: p.color,
+            borderRadius: p.id % 3 === 0 ? '2px 8px 2px 8px' : '50%', background: p.color,
+            boxShadow: p.id % 2 === 0 ? `0 0 10px ${p.color}` : 'none',
             pointerEvents: 'none', zIndex: 999,
           }}
         />
