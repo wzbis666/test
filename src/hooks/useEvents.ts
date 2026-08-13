@@ -48,6 +48,32 @@ export function useEvents() {
     [dispatch]
   );
 
+  const createEvents = useCallback(
+    (inputs: CreateEventInput[]) => {
+      const now = Date.now();
+      const created = inputs.map((input, index): Event => ({
+        ...createDefaultEvent(input.date, input.startTime),
+        id: generateId(),
+        title: input.title,
+        date: input.date,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        tag: input.tag,
+        note: input.note,
+        isAllDay: input.isAllDay ?? false,
+        endDate: input.endDate ?? input.date,
+        recurrence: input.recurrence ?? { type: 'none', interval: 1 },
+        reminderMinutes: input.reminderMinutes ?? 0,
+        completed: input.completed ?? false,
+        createdAt: now + index,
+        updatedAt: now + index,
+      }));
+      if (created.length > 0) dispatch({ type: 'ADD_EVENTS', payload: created });
+      return created;
+    },
+    [dispatch]
+  );
+
   const updateEvent = useCallback(
     (input: CreateEventInput & { id: string }) => {
       const existing = state.events.find((e) => e.id === input.id);
@@ -93,5 +119,5 @@ export function useEvents() {
     [state.events]
   );
 
-  return { events: state.events, createEvent, updateEvent, deleteEvent, getEventsByDate };
+  return { events: state.events, createEvent, createEvents, updateEvent, deleteEvent, getEventsByDate };
 }

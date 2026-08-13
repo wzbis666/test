@@ -36,6 +36,7 @@ export interface AppState {
 
 export type AppAction =
   | { type: 'ADD_EVENT'; payload: Event }
+  | { type: 'ADD_EVENTS'; payload: Event[] }
   | { type: 'UPDATE_EVENT'; payload: Event }
   | { type: 'DELETE_EVENT'; payload: string }
   | { type: 'SET_VIEW'; payload: ViewType }
