@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppContext } from '../../context/AppContext';
 import { useEvents } from '../../hooks/useEvents';
-import { parseQuickAdd } from '../../utils/parser';
+import { isSequentialScheduleText, parseQuickAdds } from '../../utils/parser';
 import { parseDate, today } from '../../utils/date';
 import { getRecurringInstances, formatRecurrence } from '../../utils/recurrence';
 import { TAG_CONFIG } from '../../types';
@@ -19,7 +19,7 @@ interface DayViewProps {
 
 export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
   const { state } = useAppContext();
-  const { getEventsByDate, deleteEvent, createEvent, updateEvent } = useEvents();
+  const { getEventsByDate, deleteEvent, createEvents, updateEvent } = useEvents();
   const [quickText, setQuickText] = useState('');
   const [parsing, setParsing] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -32,18 +32,35 @@ export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
   const isToday = state.currentDate === today();
   const dateLabel = isToday ? '今天' : currentDayjs.format('M月D日 ddd');
   const breadcrumb = `${currentDayjs.format('YYYY年M月')} · 第${currentDayjs.isoWeek()}周`;
+  const quickParsed = useMemo(
+    () => quickText.trim() ? parseQuickAdds(quickText.trim(), state.currentDate) : [],
+    [quickText, state.currentDate]
+  );
+  const canQuickAdd = quickParsed.length > 0 && !parsing;
 
   const quickPreview = useMemo(() => {
     if (!quickText.trim()) return null;
-    const parsed = parseQuickAdd(quickText.trim());
-    if (!parsed || parsed.title === quickText.trim()) return null;
-    const d = parseDate(parsed.date);
-    const displayDate = d.isSame(currentDayjs, 'day') ? '今天' :
-      d.isSame(currentDayjs.add(1, 'day'), 'day') ? '明天' :
-      d.isSame(currentDayjs.subtract(1, 'day'), 'day') ? '昨天' :
-      d.format('M月D日 ddd');
-    return `→ ${displayDate} ${parsed.startTime}–${parsed.endTime}  ${parsed.title}`;
-  }, [quickText, currentDayjs]);
+    if (quickParsed.length === 0) {
+      return isSequentialScheduleText(quickText)
+        ? '→ 无法完整拆解，请为每项任务补充开始时间、结束时间或持续时长'
+        : null;
+    }
+    if (quickParsed.length === 1 && quickParsed[0]!.title === quickText.trim()) return null;
+    const formatItemDate = (date: string) => {
+      const d = parseDate(date);
+      return d.isSame(currentDayjs, 'day') ? '今天' :
+        d.isSame(currentDayjs.add(1, 'day'), 'day') ? '明天' :
+        d.isSame(currentDayjs.subtract(1, 'day'), 'day') ? '昨天' :
+        d.format('M月D日 ddd');
+    };
+    const displayDate = formatItemDate(quickParsed[0]!.date);
+    const hasMultipleDates = new Set(quickParsed.map(item => item.date)).size > 1;
+    const items = quickParsed.map(item =>
+      `${hasMultipleDates ? `${formatItemDate(item.date)} ` : ''}${item.startTime}–${item.endTime} ${item.title}`
+    ).join(' · ');
+    if (hasMultipleDates) return `→ ${quickParsed.length} 项  ${items}`;
+    return `→ ${displayDate}${quickParsed.length > 1 ? ` · ${quickParsed.length} 项` : ''}  ${items}`;
+  }, [quickText, quickParsed, currentDayjs]);
 
   useEffect(() => {
     const container = document.querySelector('[data-scroll]');
@@ -98,18 +115,17 @@ export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
 
   const handleQuickAdd = () => {
     const text = quickText.trim();
-    if (!text) return;
-    const parsed = parseQuickAdd(text);
-    if (parsed) {
+    if (!text || !canQuickAdd) return;
+    if (quickParsed.length > 0) {
       setParsing(true);
-      createEvent({ ...parsed, tag: 'gray', note: '', isAllDay: parsed.isAllDay });
+      createEvents(quickParsed.map(item => ({ ...item, tag: 'gray', note: '', isAllDay: item.isAllDay })));
       setQuickText('');
       setTimeout(() => setParsing(false), 600);
     }
   };
 
   const handleQuickKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') { e.preventDefault(); handleQuickAdd(); }
+    if (e.key === 'Enter') { e.preventDefault(); if (canQuickAdd) handleQuickAdd(); }
   };
 
   const handleDelete = useCallback((id: string) => {
@@ -161,7 +177,7 @@ export default function DayView({ onEditEvent, onCreateEvent }: DayViewProps) {
           {quickText && (
             <motion.button
               initial={{ opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .9 }}
-              className={styles.quickAddBtn} onClick={handleQuickAdd}>{parsing ? '...' : '添加'}
+              className={styles.quickAddBtn} onClick={handleQuickAdd} disabled={!canQuickAdd}>{parsing ? '...' : '添加'}
             </motion.button>
           )}
         </AnimatePresence>

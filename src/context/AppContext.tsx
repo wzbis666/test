@@ -14,6 +14,8 @@ function reducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'ADD_EVENT':
       return { ...state, events: [...state.events, action.payload] };
+    case 'ADD_EVENTS':
+      return { ...state, events: [...state.events, ...action.payload] };
     case 'UPDATE_EVENT':
       return {
         ...state,
