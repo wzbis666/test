@@ -448,5 +448,15 @@
 
 [data-theme="dark"] .quickAdd,
 [data-theme="dark"] .eventItem {
-  background: rgba(12,29,60,.72);
+  background: rgba(10, 28, 58, .44);
+  border-color: rgba(140, 184, 255, .07);
+}
+
+[data-theme="dark"] .quickAdd {
+  box-shadow: 0 14px 36px rgba(0, 8, 28, .12), inset 0 1px rgba(255,255,255,.025);
+}
+
+[data-theme="dark"] .eventItem:hover {
+  background: rgba(15, 40, 78, .58);
+  border-color: rgba(140, 184, 255, .12);
 }

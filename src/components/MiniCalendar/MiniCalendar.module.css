@@ -128,3 +128,9 @@
     display: none;
   }
 }
+
+[data-theme="dark"] .sidebar {
+  background: rgba(7, 20, 46, .38);
+  border-right-color: rgba(140, 184, 255, .07);
+  box-shadow: inset -1px 0 rgba(255,255,255,.015);
+}

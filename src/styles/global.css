@@ -89,7 +89,8 @@ html, body, #root {
   font-family: var(--font-family);
   font-size: var(--font-size-base);
   color: var(--color-text);
-  background: #F7FAFF;
+  background: var(--color-bg);
+  transition: background-color .35s ease, color .25s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -124,8 +125,8 @@ html, body, #root {
   border: 1px solid rgba(18, 54, 139, .08);
 }
 [data-theme="dark"] .glass {
-  background: rgba(15, 26, 30, .6);
-  border-color: rgba(76, 184, 196, .08);
+  background: rgba(10, 28, 58, .52);
+  border-color: rgba(140, 184, 255, .09);
 }
 
 /* — elastic overscroll — */
@@ -139,10 +140,10 @@ html, body, #root {
 .period-noon { --color-bg: #F7FAFF; }
 .period-dusk { --color-bg: #F3F7FD; }
 .period-night { --color-bg: #EEF3FA; }
-[data-theme="dark"] .period-dawn { --color-bg: #141E22; }
-[data-theme="dark"] .period-noon { --color-bg: #0F1A1E; }
-[data-theme="dark"] .period-dusk { --color-bg: #15191E; }
-[data-theme="dark"] .period-night { --color-bg: #0D1820; }
+[data-theme="dark"] .period-dawn { --color-bg: #0A1934; }
+[data-theme="dark"] .period-noon { --color-bg: #07142E; }
+[data-theme="dark"] .period-dusk { --color-bg: #081630; }
+[data-theme="dark"] .period-night { --color-bg: #050F25; }
 
 .app-shell {
   background: var(--color-bg);
@@ -202,6 +203,7 @@ input, textarea, select {
   flex: 1;
   overflow: hidden;
   display: flex;
+  background: transparent;
 }
 
 .view-container {

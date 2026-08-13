@@ -24,7 +24,6 @@ export default function EmptyState() {
             transition={{ repeat: Infinity, duration: 3.2 + i * .5, delay: i * .8, ease: 'easeOut' }}
           />
         ))}
-        <span className={styles.redGem} />
       </div>
       <motion.p
         className={styles.title}
